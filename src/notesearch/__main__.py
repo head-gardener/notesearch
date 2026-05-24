@@ -6,7 +6,7 @@ Note-search tool: Ingest personal notes and search via embeddings and fuzzy matc
 import argparse
 import sys
 import logging
-from .config import load_config
+from .config import load_config, default_config_dir, dump_config
 from .ingest import ingest_notes
 from .search import search_notes
 
@@ -51,6 +51,17 @@ def main():
         "--all", "-a", action="store_true", help="Use both ripgrep and vector search"
     )
 
+    # Config subcommand
+    config_parser = subparsers.add_parser(
+        "config", help="Show the current resolved configuration."
+    )
+    config_parser.add_argument(
+        "--write",
+        "-w",
+        action="store_true",
+        help="Write to default config location instead of stdout",
+    )
+
     args = parser.parse_args()
 
     # Configure logging level
@@ -62,6 +73,19 @@ def main():
 
     if args.mode == "ingest":
         ingest_notes(config, full_reindex=args.full)
+    elif args.mode == "config":
+        yaml_text = dump_config(config)
+        if args.write:
+            target_dir = default_config_dir()
+            target_dir.mkdir(parents=True, exist_ok=True)
+            target_file = target_dir / "config.yaml"
+            if target_file.exists():
+                print(f"Config already exists at {target_file}")
+            else:
+                target_file.write_text(yaml_text)
+                print(f"Written to {target_file}")
+        else:
+            sys.stdout.write(yaml_text)
     elif args.mode == "search":
         # Get query from argument or stdin
         query = args.query

@@ -1,3 +1,4 @@
+import copy
 import os
 import yaml
 import logging
@@ -6,62 +7,77 @@ from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-# Default configuration values
-DEFAULT_CONFIG: Dict[str, Any] = {
-    # Directories
-    "notes_dir": "~/notes",
-    "config_dir": None,  # Will be set to XDG_CONFIG_HOME/notesearch or ~/.config/notesearch
-    "cache_dir": None,  # Will be set to XDG_CACHE_HOME/notesearch or ~/.cache/notesearch
-    # File ingestion
-    "file_globs": ["*.md", "*.norg"],
-    "hash_algorithm": "sha1",
-    # Chunking
-    "chunk_include_subheaders": True,
-    "chunk_id_method": "uuid",  # or 'file_path#header_id' or line numbers
-    # Embedding
-    "embedding": {
-        "model_path": None,  # required, no default
-        "n_ctx": 512,
-        "n_threads": 0,  # 0 means use all available
-        "batch_size": 32,
-    },
-    # Database
-    "db": {
-        "sqlite_vec_path": None,  # will be set to cache_dir/notesearch.sqlite
-        "table_name": "note_chunks",
-        "sqlite_vec_extension_path": None,  # Path to the sqlite-vec extension (.so/.dylib file)
-        # Table schema (as SQLAlchemy-like definition, but we'll use raw SQL)
-        # id: TEXT PRIMARY KEY (UUID)
-        # file_path: TEXT NOT NULL
-        # header_path: TEXT NOT NULL  # e.g., "Introduction##Subsection"
-        # line_start: INTEGER NOT NULL
-        # line_end: INTEGER NOT NULL
-        # header_level: INTEGER NOT NULL
-        # chunk_hash: TEXT NOT NULL  # hash of the chunk text
-        # embedding: BLOB NOT NULL  # stored as raw bytes (float32 vector)
-        # created_at: TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        # updated_at: TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    },
-    # Search
-    "search": {
-        "fuzzy_search_threshold": 20,  # min query length to trigger embedding search
-        "embedding_search_limit": 10,  # max NN results to return
-        "fzf_path": "fzf",  # assumed in PATH
-        "editor": None,  # will be set from $EDITOR or default to vim
-        "editor_cmd": {  # mapping from editor name to command template
-            "vim": "vim {file} +{line}",
-            "nvim": "nvim {file} +{line}",
-            "code": "code --goto {file}:{line}",
-            # default: just {file}:{line} (for editors that support it)
+# Configuration spec: each key maps to (default_value, comment)
+# Nested sections use a dict of the same shape under "keys".
+CONFIG_SPEC = {
+    "notes_dir": ("~/notes", "Directory containing your notes"),
+    "hash_algorithm": ("sha1", "Hash algorithm for change detection"),
+    "file_globs": (["*.md", "*.norg"], "File patterns to index"),
+    "embedding": (
+        {
+            "model_path": (None, "Path to GGUF embedding model (required)"),
+            "n_ctx": (512, "Context size for the model"),
+            "n_threads": (0, "Number of threads (0 = all available)"),
+            "batch_size": (32, "Batch size for embedding generation"),
         },
-        "throttle_min_chars": 4,  # min query length change to trigger search reload
-        "throttle_min_words": 1,  # min word count change to trigger search reload
-        "preview_command": "bat --style=numbers --color=always --line-range {2}:{3} {1}",  # fzf preview cmd; {1}=file, {2}=start line, {3}=end line
-        "preview_delimiter": ":",  # delimiter for extracting {1} {2} from fzf lines
-        "preview_window": "right:60%",  # fzf preview window position/size
-        "search_mode": "fuzzy",  # default search mode: "fuzzy", "vector", or "all"
-    },
+        "",
+    ),
+    "db": (
+        {
+            "sqlite_vec_path": (
+                None,
+                "Path to sqlite database (defaults to cache dir)",
+            ),
+            "sqlite_vec_extension_path": (
+                None,
+                "Path to vec0.so or sqlite_vec extension",
+            ),
+        },
+        "",
+    ),
+    "search": (
+        {
+            "search_mode": ("fuzzy", 'Search mode: "fuzzy", "vector", or "all"'),
+            "fuzzy_search_threshold": (20, ""),
+            "embedding_search_limit": (10, "Max nearest-neighbor results"),
+            "fzf_path": ("fzf", "Path to fzf binary"),
+            "editor": (None, "Editor to open files (defaults to $EDITOR or vim)"),
+            "editor_cmd": (
+                {
+                    "vim": ("vim {file} +{line}", ""),
+                    "nvim": ("nvim {file} +{line}", ""),
+                    "code": ("code --goto {file}:{line}", ""),
+                },
+                "Editor command templates",
+            ),
+            "throttle_min_chars": (4, "Min query length change to trigger reload"),
+            "throttle_min_words": (1, "Min word count change to trigger reload"),
+            "preview_command": (
+                "bat --style=numbers --color=always --line-range {2}:{3} {1}",
+                "fzf preview; {1}=file, {2}=start, {3}=end",
+            ),
+            "preview_delimiter": (":", ""),
+            "preview_window": ("right:60%", "fzf preview window size/position"),
+        },
+        "",
+    ),
 }
+
+
+def _extract_defaults(spec: dict) -> dict:
+    """Recursively extract default values from a config spec."""
+    result = {}
+    for key, entry in spec.items():
+        if isinstance(entry, tuple) and len(entry) == 2:
+            value, _comment = entry
+            if isinstance(value, dict):
+                result[key] = _extract_defaults(value)
+            else:
+                result[key] = value
+    return result
+
+
+DEFAULT_CONFIG: Dict[str, Any] = _extract_defaults(CONFIG_SPEC)
 
 
 def get_xdg_dir(env_var: str, default: str) -> Path:
@@ -72,41 +88,79 @@ def get_xdg_dir(env_var: str, default: str) -> Path:
     return Path.home() / default
 
 
+def default_config_dir() -> Path:
+    env = os.getenv("XDG_CONFIG_HOME")
+    return Path(env) / "notesearch" if env else Path.home() / ".config" / "notesearch"
+
+
+def default_cache_dir() -> Path:
+    env = os.getenv("XDG_CACHE_HOME")
+    return Path(env) / "notesearch" if env else Path.home() / ".cache" / "notesearch"
+
+
+def dump_config(config: dict) -> str:
+    """Serialize a resolved config dict to YAML with comments from CONFIG_SPEC."""
+
+    def _render_section(spec: dict, data: dict, indent: int = 0) -> list[str]:
+        lines = []
+        for key, entry in spec.items():
+            if not isinstance(entry, tuple) or len(entry) != 2:
+                continue
+            _default, comment = entry
+            if isinstance(_default, dict):
+                lines.append(" " * indent + key + ":")
+                if comment:
+                    lines[-1] += "  # " + comment
+                lines.extend(_render_section(_default, data.get(key, {}), indent + 2))
+            else:
+                value = data.get(key)
+                if comment:
+                    lines.append(" " * indent + "# " + comment)
+                lines.append(
+                    " " * indent
+                    + yaml.dump(
+                        {key: value},
+                        default_flow_style=False,
+                        sort_keys=False,
+                        allow_unicode=True,
+                    ).rstrip()
+                )
+        return lines
+
+    config_dir = config.get("config_dir", "~/.config/notesearch")
+
+    header = [
+        "# notesearch configuration",
+        f"# Default location: {config_dir}/config.yaml",
+        "# Override any key with NOTESEARCH_<SECTION>_<KEY> env vars.",
+        "",
+    ]
+
+    body = _render_section(CONFIG_SPEC, config)
+    return "\n".join(header + body) + "\n"
+
+
 def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
     """
     Load configuration from file, environment, and defaults.
 
     Priority: CLI argument (config_path) > XDG config > default > environment variables.
     """
-    config = DEFAULT_CONFIG.copy()
+    config = copy.deepcopy(DEFAULT_CONFIG)
 
-    # Determine config directory
-    config_dir_env = os.getenv("XDG_CONFIG_HOME")
-    if config_dir_env:
-        config_dir = Path(config_dir_env) / "notesearch"
-    else:
-        config_dir = Path.home() / ".config" / "notesearch"
-
-    # Determine cache directory
-    cache_dir_env = os.getenv("XDG_CACHE_HOME")
-    if cache_dir_env:
-        cache_dir = Path(cache_dir_env) / "notesearch"
-    else:
-        cache_dir = Path.home() / ".cache" / "notesearch"
+    config_dir = default_config_dir()
+    cache_dir = default_cache_dir()
 
     config["config_dir"] = str(config_dir)
     config["cache_dir"] = str(cache_dir)
 
-    # Set database path if not provided
     if config["db"]["sqlite_vec_path"] is None:
         config["db"]["sqlite_vec_path"] = str(Path(cache_dir) / "notesearch.sqlite")
 
-    # Load from file if specified
     file_to_load = None
     if config_path:
         file_to_load = Path(config_path)
     else:
-        # Look for default config file
         default_config_file = config_dir / "config.yaml"
         if default_config_file.is_file():
             file_to_load = default_config_file
@@ -127,8 +181,6 @@ def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
     else:
         logger.info("No config file found, using defaults")
 
-    # Override with environment variables (if any)
-    # Map environment variables to config keys
     env_mapping = {
         "NOTESEARCH_NOTES_DIR": ("notes_dir", str),
         "NOTESEARCH_CONFIG_DIR": ("config_dir", str),
@@ -188,7 +240,6 @@ def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
     if applied_env:
         logger.info("Config overrides from env: %s", ", ".join(applied_env))
 
-    # Expand user paths
     config["notes_dir"] = os.path.expanduser(config["notes_dir"])
     config["config_dir"] = os.path.expanduser(config["config_dir"])
     config["cache_dir"] = os.path.expanduser(config["cache_dir"])
@@ -200,7 +251,6 @@ def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
             config["db"]["sqlite_vec_extension_path"]
         )
 
-    # Set editor from environment if not in config
     if config["search"]["editor"] is None:
         config["search"]["editor"] = os.getenv("EDITOR", "vim")
 

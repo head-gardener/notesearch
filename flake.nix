@@ -1,21 +1,18 @@
 {
   inputs = {
     flake-parts.url = "github:hercules-ci/flake-parts";
-    nix-filter.url = "github:numtide/nix-filter";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
 
-    treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
     inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [ inputs.treefmt-nix.flakeModule ];
       systems = [ "x86_64-linux" ];
       perSystem =
         {
           pkgs,
+          lib,
           ...
         }:
         let
@@ -43,6 +40,16 @@
           };
 
           packages = {
+            notesearch-desktop = pkgs.makeDesktopItem {
+              name = "notesearch";
+              desktopName = "Note Search";
+              comment = "Semantic and fuzzy search for personal notes";
+              exec = "${lib.getExe notesearch} search";
+              icon = "text-x-markdown";
+              terminal = true;
+              categories = [ "Utility" ];
+            };
+
             notesearch = notesearch;
             default = notesearch;
           };

@@ -46,4 +46,6 @@ python.pkgs.buildPythonApplication {
 
     runHook postInstall
   '';
+
+  meta.mainProgram = "notesearch";
 }

@@ -35,3 +35,11 @@ notesearch --verbose search "query"
 ```
 
 All config keys can be overridden via environment variables with the `NOTESERACH_` prefix (e.g. `NOTESERACH_EMBEDDING_MODEL_PATH`).
+
+## Desktop entry
+
+```sh
+nix build .#notesearch-desktop
+```
+
+The `.desktop` file launches `notesearch search` in a terminal. Install with your desktop environment's usual method, or symlink into `~/.local/share/applications/`.

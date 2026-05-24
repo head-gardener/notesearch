@@ -4,7 +4,7 @@ check:
     black --check src/notesearch/
     pyright src/notesearch/
     python test/test_unit.py
-    nix flake check
+    nix flake check && echo "flake check ok"
 
 fmt:
     ruff format src/notesearch/

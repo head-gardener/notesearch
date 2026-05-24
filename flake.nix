@@ -5,9 +5,12 @@
   };
 
   outputs =
-    inputs@{ flake-parts, ... }:
+    inputs@{ flake-parts, self, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" ];
+      flake = {
+        nixosModules.default = import ./nixos-module.nix { inherit self; };
+      };
       perSystem =
         {
           pkgs,

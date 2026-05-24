@@ -12,7 +12,10 @@ logger = logging.getLogger(__name__)
 
 
 def search_notes(
-    config: dict, query: str, use_vector: bool = False, use_both: bool = False
+    config: dict,
+    query: str,
+    fuzzy: bool = True,
+    vector: bool = False,
 ) -> None:
     """
     Search notes and launch fzf interface.
@@ -20,12 +23,10 @@ def search_notes(
     Args:
         config: Configuration dictionary.
         query: The search query string.
-        use_vector: If True, use vector search only.
-        use_both: If True, use both ripgrep and vector search.
+        fuzzy: If True, use ripgrep fuzzy search.
+        vector: If True, use vector search.
     """
-    logger.info(
-        "Searching for query: %s (vector=%s, both=%s)", query, use_vector, use_both
-    )
+    logger.info("Searching for query: %s (fuzzy=%s, vector=%s)", query, fuzzy, vector)
 
     # Get search configuration
     search_config = config.get("search", {})
@@ -71,8 +72,8 @@ def search_notes(
         extension_path,
         fuzzy_threshold,
         embedding_limit,
-        use_vector,
-        use_both,
+        fuzzy=fuzzy,
+        vector=vector,
     )
     if not initial_results:
         print("No results found")
@@ -94,8 +95,8 @@ def search_notes(
                 extension_path,
                 fuzzy_threshold,
                 embedding_limit,
-                use_vector,
-                use_both,
+                fuzzy=fuzzy,
+                vector=vector,
             )
             if not results:
                 return []
@@ -151,13 +152,12 @@ def _run_search(
     extension_path: Optional[str],
     fuzzy_threshold: int,
     embedding_limit: int,
-    use_vector: bool = False,
-    use_both: bool = False,
+    fuzzy: bool = True,
+    vector: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Run fuzzy and/or vector search based on flags, return deduplicated results."""
+    """Run fuzzy and/or vector search, return deduplicated results."""
 
-    # Vector-only with no query: list all indexed chunks
-    if use_vector and not use_both and not query:
+    if not fuzzy and vector and not query:
         logger.info("No query provided, listing all indexed chunks...")
         try:
             conn = db.get_connection(db_path, extension_path)
@@ -186,14 +186,11 @@ def _run_search(
             logger.error(f"Failed to list all chunks: {e}")
             return []
 
-    do_fuzzy = not use_vector or use_both
-    do_vector = (use_vector or use_both) and bool(query)
-
-    logger.info(f"Fuzzy search: {do_fuzzy}, Vector search: {do_vector}")
+    logger.info(f"Fuzzy search: {fuzzy}, Vector search: {vector}")
 
     results: List[Dict[str, Any]] = []
 
-    if do_fuzzy:
+    if fuzzy:
         if query:
             logger.info("Performing fuzzy search with ripgrep...")
             fuzzy_results = _fuzzy_search(query, notes_dir, file_globs)
@@ -205,7 +202,7 @@ def _run_search(
             results.extend(fuzzy_results)
             logger.info(f"Found {len(fuzzy_results)} note lines")
 
-    if do_vector:
+    if vector and bool(query):
         logger.info("Performing vector search...")
         try:
             vector_results = _vector_search(

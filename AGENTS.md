@@ -8,7 +8,7 @@ When compacting this session, preserve the TL;DR section and the full list of mo
 
 3. YOU MUST suppress llama-cpp-python C-level output using `os.dup2` fd redirection (see `embed.py:_suppress_output`). Standard Python logging or stderr suppression will NOT silence the underlying C library; the terminal will be flooded during embedding.
 
-4. YOU MUST NOT assume tests exist. This project has no test framework, test files, or CI/CD config. Do not search for test commands or create test infrastructure without explicit direction.
+4. E2E tests exist at `test/e2e.py` with test data in `testdata/`. Run via `just test`. Do not create test infrastructure beyond `test/e2e.py` without explicit direction.
 
 5. YOU MUST use the fzf `--listen` HTTP API pattern for dynamic search reloads (see `search.py:_run_fzf`). The watcher loop polls the fzf query endpoint, calls `search_fn`, writes results to a temp file, and POSTs `reload()`. Do not replace with stdin re-writes — they will not update fzf's display.
 
@@ -22,24 +22,24 @@ A personal notes search tool. Uses ripgrep for fuzzy text search, sqlite-vec wit
 
 - Run: `python -m src.notesearch ingest` or `python -m src.notesearch search [query]`
 - Dev shell: Nix flake (`.envrc` does `use flake`; `shellHook` activates `.venv/bin/activate`)
-- Type check: `pyright` is available in the dev shell
-- Flags: `--verbose` for DEBUG logging (default is WARNING)
+- Type check / lint / test: `just check`, `just fmt`, `just test`, `just build`, `just all`
+- Flags: `--verbose` for DEBUG logging (default is WARNING); search takes `--fuzzy`, `--vector`, `--all`
 
 ## Architecture Notes
 
 - **Flat package** under `src/notesearch/` — no `pyproject.toml` or `setup.py`
 - **Entrypoint**: `src/notesearch/__main__.py` with `ingest` and `search` subcommands
-- **Config** (`config.py`): Loads YAML from `~/.config/notesearch/config.yaml`, overridable via env vars with `NOTESERACH_` prefix. Uses `DEFAULT_CONFIG` dict as base; merges user config shallowly for nested keys.
+- **Config** (`config.py`): Loads YAML from `~/.config/notesearch/config.yaml`, overridable via env vars with `NOTESERACH_` prefix. Uses `DEFAULT_CONFIG` dict as base; merges user config shallowly for nested keys. Logs config source and env overrides in verbose mode.
 - **DB** (`db.py`): SQLite with sqlite-vec extension. Tries loading `vec0` or `sqlite_vec` by name. Falls back silently if extension unavailable — vector search will return empty results with no error.
 - **Embedding** (`embed.py`): `llama-cpp-python` wrapper. Uses `os.dup2` fd redirection to suppress C-level output. Detects embedding dimension dynamically (default 768). Falls back to zero-vector dummy if model file is missing.
-- **Search** (`search.py`): ripgrep (fuzzy) + sqlite-vec (vector). fzf `--listen` API for dynamic reload. Throttled on `delta_chars >= 4` or `delta_words >= 1`. Logging is suppressed to WARNING during fzf callback to prevent TUI pollution.
-- **Ingest** (`ingest.py`): Incremental reindex — checks stored chunk hashes per-file, only re-embeds changed chunks. Cleans up orphaned DB entries for files that no longer exist on disk.
+- **Search** (`search.py`): ripgrep (fuzzy) + sqlite-vec (vector). Two independent booleans `fuzzy` and `vector` control which searches run. Resolved from: CLI flags (`--fuzzy`/`--vector`/`--all`) > config `search.search_mode` (`"fuzzy"`/`"vector"`/`"all"`). fzf `--listen` API for dynamic reload. Throttled on `delta_chars >= 4` or `delta_words >= 1`. Logging is suppressed to WARNING during fzf callback to prevent TUI pollution.
+- **Ingest** (`ingest.py`): Incremental reindex — checks stored chunk hashes per-file, only re-embeds changed chunks. Cleans up orphaned DB entries for files that no longer exist on disk. Always creates an embedder (falls back to dummy zero-vectors if no model).
 - **Parse** (`parse.py`): Supports `.md` (markdown `#` headers) and `.norg` (neorg `*` headers). Produces header-breadcrumbed chunks like `"Introduction##Subsection"`.
 
 ## Common Pitfalls
 
 ### Pitfall 1: Env var prefix spelling
-An agent will naturally write `NOTESEARCH_` (with the R after "SEARCH"). The config loader (`config.py:161-175`) silently ignores any env var not matching the `NOTESERACH_` prefix. Debugging "why isn't my env var being read" will waste time unless you know about the typo.
+An agent will naturally write `NOTESEARCH_` (with the R after "SEARCH"). The config loader silently ignores any env var not matching the `NOTESERACH_` prefix.
 
 **Fix:** Always use `NOTESERACH_` prefix. When referencing it in docs or code, use the exact string `NOTESERACH_`.
 
@@ -56,7 +56,7 @@ The preview command uses `{1}` (file), `{2}` (line_start), `{3}` (line_end) extr
 ### Pitfall 4: Not suppressing llama.cpp output
 Calling `model.embed(text)` outside of `_suppress_output()` (or with `verbose=True`) will dump C-level log output directly to stderr via fd 2. This corrupts the terminal display, especially during fzf search reloads.
 
-**Fix:** Always wrap embedding calls with `with _suppress_output():` as done in `embed.py:96-97`. Pass `verbose=False` to the `Llama` constructor.
+**Fix:** Always wrap embedding calls with `with _suppress_output():` as done in `embed.py`. Pass `verbose=False` to the `Llama` constructor.
 
 ---
 
@@ -68,6 +68,6 @@ Calling `model.embed(text)` outside of `_suppress_output()` (or with `verbose=Tr
 
 3. YOU MUST suppress llama-cpp-python C-level output using `os.dup2` fd redirection (see `embed.py:_suppress_output`). Standard Python logging or stderr suppression will NOT silence the underlying C library; the terminal will be flooded during embedding.
 
-4. YOU MUST NOT assume tests exist. This project has no test framework, test files, or CI/CD config. Do not search for test commands or create test infrastructure without explicit direction.
+4. E2E tests exist at `test/e2e.py` with test data in `testdata/`. Run via `just test`. Do not create test infrastructure beyond `test/e2e.py` without explicit direction.
 
 5. YOU MUST use the fzf `--listen` HTTP API pattern for dynamic search reloads (see `search.py:_run_fzf`). The watcher loop polls the fzf query endpoint, calls `search_fn`, writes results to a temp file, and POSTs `reload()`. Do not replace with stdin re-writes — they will not update fzf's display.

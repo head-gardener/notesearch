@@ -39,13 +39,16 @@ def main():
         "search", help="Search notes via fzf interface."
     )
     search_parser.add_argument(
-        "query", nargs="?", help="Search query (if not provided, will read from stdin)"
+        "query", nargs="?", help="Search query (if not provided, will run interactive)"
+    )
+    search_parser.add_argument(
+        "--fuzzy", "-F", action="store_true", help="Use ripgrep fuzzy search only"
     )
     search_parser.add_argument(
         "--vector", "-V", action="store_true", help="Use vector search only"
     )
     search_parser.add_argument(
-        "--both", "-b", action="store_true", help="Use both ripgrep and vector search"
+        "--all", "-a", action="store_true", help="Use both ripgrep and vector search"
     )
 
     args = parser.parse_args()
@@ -67,7 +70,14 @@ def main():
                 query = sys.stdin.read().strip()
             else:
                 query = ""
-        search_notes(config, query=query, use_vector=args.vector, use_both=args.both)
+        if not args.fuzzy and not args.vector and not args.all:
+            mode = config.get("search", {}).get("search_mode", "fuzzy")
+            fuzzy = mode == "fuzzy" or mode == "all"
+            vector = mode == "vector" or mode == "all"
+        else:
+            fuzzy = args.fuzzy or args.all
+            vector = args.vector or args.all
+        search_notes(config, query=query, fuzzy=fuzzy, vector=vector)
 
 
 if __name__ == "__main__":

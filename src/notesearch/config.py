@@ -59,6 +59,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "preview_command": "bat --style=numbers --color=always --line-range {2}:{3} {1}",  # fzf preview cmd; {1}=file, {2}=start line, {3}=end line
         "preview_delimiter": ":",  # delimiter for extracting {1} {2} from fzf lines
         "preview_window": "right:60%",  # fzf preview window position/size
+        "search_mode": "fuzzy",  # default search mode: "fuzzy", "vector", or "all"
     },
 }
 
@@ -159,6 +160,7 @@ def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
         "NOTESERACH_SEARCH_THROTTLE_MIN_WORDS": ("search.throttle_min_words", int),
         "NOTESERACH_SEARCH_PREVIEW_COMMAND": ("search.preview_command", str),
         "NOTESERACH_SEARCH_PREVIEW_WINDOW": ("search.preview_window", str),
+        "NOTESERACH_SEARCH_MODE": ("search.search_mode", str),
     }
 
     applied_env = []

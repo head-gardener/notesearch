@@ -28,7 +28,7 @@ notesearch ingest --full    # force full reindex
 # Search (launches fzf)
 notesearch search "query"
 notesearch search --vector  # vector search only
-notesearch search --both    # ripgrep + vector
+notesearch search --all    # ripgrep + vector
 
 # Verbose logging
 notesearch --verbose search "query"

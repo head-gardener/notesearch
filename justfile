@@ -15,6 +15,6 @@ test:
     python test/e2e.py
 
 test-with-model model_path sqlite_vec_ext:
-    NOTESERACH_DB_SQLITE_VEC_EXTENSION_PATH={{ sqlite_vec_ext }} NOTESERACH_EMBEDDING_MODEL_PATH={{ model_path }} python test/e2e.py
+    NOTESEARCH_DB_SQLITE_VEC_EXTENSION_PATH={{ sqlite_vec_ext }} NOTESEARCH_EMBEDDING_MODEL_PATH={{ model_path }} python test/e2e.py
 
 all: check build test

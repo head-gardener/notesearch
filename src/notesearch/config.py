@@ -130,37 +130,37 @@ def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
     # Override with environment variables (if any)
     # Map environment variables to config keys
     env_mapping = {
-        "NOTESERACH_NOTES_DIR": ("notes_dir", str),
-        "NOTESERACH_CONFIG_DIR": ("config_dir", str),
-        "NOTESERACH_CACHE_DIR": ("cache_dir", str),
-        "NOTESERACH_HASH_ALGORITHM": ("hash_algorithm", str),
-        "NOTESERACH_EMBEDDING_MODEL_PATH": ("embedding.model_path", str),
-        "NOTESERACH_EMBEDDING_N_CTX": ("embedding.n_ctx", int),
-        "NOTESERACH_EMBEDDING_N_THREADS": ("embedding.n_threads", int),
-        "NOTESERACH_EMBEDDING_BATCH_SIZE": ("embedding.batch_size", int),
-        "NOTESERACH_DB_SQLITE_VEC_PATH": ("db.sqlite_vec_path", str),
-        "NOTESERACH_DB_SQLITE_VEC_EXTENSION_PATH": (
+        "NOTESEARCH_NOTES_DIR": ("notes_dir", str),
+        "NOTESEARCH_CONFIG_DIR": ("config_dir", str),
+        "NOTESEARCH_CACHE_DIR": ("cache_dir", str),
+        "NOTESEARCH_HASH_ALGORITHM": ("hash_algorithm", str),
+        "NOTESEARCH_EMBEDDING_MODEL_PATH": ("embedding.model_path", str),
+        "NOTESEARCH_EMBEDDING_N_CTX": ("embedding.n_ctx", int),
+        "NOTESEARCH_EMBEDDING_N_THREADS": ("embedding.n_threads", int),
+        "NOTESEARCH_EMBEDDING_BATCH_SIZE": ("embedding.batch_size", int),
+        "NOTESEARCH_DB_SQLITE_VEC_PATH": ("db.sqlite_vec_path", str),
+        "NOTESEARCH_DB_SQLITE_VEC_EXTENSION_PATH": (
             "db.sqlite_vec_extension_path",
             str,
         ),
-        "NOTESERACH_SEARCH_FUZZY_SEARCH_THRESHOLD": (
+        "NOTESEARCH_SEARCH_FUZZY_SEARCH_THRESHOLD": (
             "search.fuzzy_search_threshold",
             int,
         ),
-        "NOTESERACH_SEARCH_EMBEDDING_SEARCH_LIMIT": (
+        "NOTESEARCH_SEARCH_EMBEDDING_SEARCH_LIMIT": (
             "search.embedding_search_limit",
             int,
         ),
-        "NOTESERACH_SEARCH_FZF_PATH": ("search.fzf_path", str),
-        "NOTESERACH_SEARCH_EDITOR": ("search.editor", str),
-        "NOTESERACH_SEARCH_EDITOR_CMD_VIM": ("search.editor_cmd.vim", str),
-        "NOTESERACH_SEARCH_EDITOR_CMD_NVIM": ("search.editor_cmd.nvim", str),
-        "NOTESERACH_SEARCH_EDITOR_CMD_CODE": ("search.editor_cmd.code", str),
-        "NOTESERACH_SEARCH_THROTTLE_MIN_CHARS": ("search.throttle_min_chars", int),
-        "NOTESERACH_SEARCH_THROTTLE_MIN_WORDS": ("search.throttle_min_words", int),
-        "NOTESERACH_SEARCH_PREVIEW_COMMAND": ("search.preview_command", str),
-        "NOTESERACH_SEARCH_PREVIEW_WINDOW": ("search.preview_window", str),
-        "NOTESERACH_SEARCH_MODE": ("search.search_mode", str),
+        "NOTESEARCH_SEARCH_FZF_PATH": ("search.fzf_path", str),
+        "NOTESEARCH_SEARCH_EDITOR": ("search.editor", str),
+        "NOTESEARCH_SEARCH_EDITOR_CMD_VIM": ("search.editor_cmd.vim", str),
+        "NOTESEARCH_SEARCH_EDITOR_CMD_NVIM": ("search.editor_cmd.nvim", str),
+        "NOTESEARCH_SEARCH_EDITOR_CMD_CODE": ("search.editor_cmd.code", str),
+        "NOTESEARCH_SEARCH_THROTTLE_MIN_CHARS": ("search.throttle_min_chars", int),
+        "NOTESEARCH_SEARCH_THROTTLE_MIN_WORDS": ("search.throttle_min_words", int),
+        "NOTESEARCH_SEARCH_PREVIEW_COMMAND": ("search.preview_command", str),
+        "NOTESEARCH_SEARCH_PREVIEW_WINDOW": ("search.preview_window", str),
+        "NOTESEARCH_SEARCH_MODE": ("search.search_mode", str),
     }
 
     applied_env = []

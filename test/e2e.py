@@ -65,11 +65,11 @@ config = {
     "db": {
         "sqlite_vec_path": str(db_path),
         "sqlite_vec_extension_path": os.environ.get(
-            "NOTESERACH_DB_SQLITE_VEC_EXTENSION_PATH", None
+            "NOTESEARCH_DB_SQLITE_VEC_EXTENSION_PATH", None
         ),
     },
     "embedding": {
-        "model_path": os.environ.get("NOTESERACH_EMBEDDING_MODEL_PATH", ""),
+        "model_path": os.environ.get("NOTESEARCH_EMBEDDING_MODEL_PATH", ""),
         "n_ctx": 512,
         "n_threads": 0,
         "batch_size": 32,
@@ -195,7 +195,7 @@ if model_path and Path(model_path).is_file():
     recipes_hit = any("Carbonara" in h or "Pizza" in h or "Recipe" in h for h in top_headers)
     check("vector search finds recipe-relevant chunks", recipes_hit)
 else:
-    print("  SKIP  No embedding model available (set NOTESERACH_EMBEDDING_MODEL_PATH)")
+    print("  SKIP  No embedding model available (set NOTESEARCH_EMBEDDING_MODEL_PATH)")
 
 
 # ── Re-ingest idempotency ───────────────────────────────────────────────────

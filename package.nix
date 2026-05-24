@@ -42,7 +42,7 @@ python.pkgs.buildPythonApplication {
       --prefix PYTHONPATH : "$PYTHONPATH" \
       --add-flags "-m notesearch" \
       --prefix PATH : ${lib.makeBinPath [ fzf ripgrep ]} \
-      --set NOTESERACH_DB_SQLITE_VEC_EXTENSION_PATH "${sqlite-vec}/lib/vec0.so"
+      --set NOTESEARCH_DB_SQLITE_VEC_EXTENSION_PATH "${sqlite-vec}/lib/vec0.so"
 
     runHook postInstall
   '';

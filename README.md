@@ -34,7 +34,7 @@ notesearch search --all    # ripgrep + vector
 notesearch --verbose search "query"
 ```
 
-All config keys can be overridden via environment variables with the `NOTESERACH_` prefix (e.g. `NOTESERACH_EMBEDDING_MODEL_PATH`).
+All config keys can be overridden via environment variables with the `NOTESEARCH_` prefix (e.g. `NOTESEARCH_EMBEDDING_MODEL_PATH`).
 
 ## Desktop entry
 

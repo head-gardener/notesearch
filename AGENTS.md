@@ -2,7 +2,7 @@ When compacting this session, preserve the TL;DR section and the full list of mo
 
 # CRITICAL RULES (read first)
 
-1. YOU MUST use `NOTESERACH_` (not `NOTESEARCH_`) as the env var prefix. The missing "R" is intentional throughout `config.py`. Using `NOTESEARCH_` will silently fail to override any config value.
+1. YOU MUST use `NOTESEARCH_` as the env var prefix for overriding config values (see `config.py`).
 
 2. YOU MUST manage dependencies through `flake.nix`, not pip. There is no `requirements.txt`, `pyproject.toml`, or `setup.py`. Pip-installed packages will be untracked by the build system.
 
@@ -29,7 +29,7 @@ A personal notes search tool. Uses ripgrep for fuzzy text search, sqlite-vec wit
 
 - **Flat package** under `src/notesearch/` — no `pyproject.toml` or `setup.py`
 - **Entrypoint**: `src/notesearch/__main__.py` with `ingest` and `search` subcommands
-- **Config** (`config.py`): Loads YAML from `~/.config/notesearch/config.yaml`, overridable via env vars with `NOTESERACH_` prefix. Uses `DEFAULT_CONFIG` dict as base; merges user config shallowly for nested keys. Logs config source and env overrides in verbose mode.
+- **Config** (`config.py`): Loads YAML from `~/.config/notesearch/config.yaml`, overridable via env vars with `NOTESEARCH_` prefix. Uses `DEFAULT_CONFIG` dict as base; merges user config shallowly for nested keys. Logs config source and env overrides in verbose mode.
 - **DB** (`db.py`): SQLite with sqlite-vec extension. Tries loading `vec0` or `sqlite_vec` by name. Falls back silently if extension unavailable — vector search will return empty results with no error.
 - **Embedding** (`embed.py`): `llama-cpp-python` wrapper. Uses `os.dup2` fd redirection to suppress C-level output. Detects embedding dimension dynamically (default 768). Falls back to zero-vector dummy if model file is missing.
 - **Search** (`search.py`): ripgrep (fuzzy) + sqlite-vec (vector). Two independent booleans `fuzzy` and `vector` control which searches run. Resolved from: CLI flags (`--fuzzy`/`--vector`/`--all`) > config `search.search_mode` (`"fuzzy"`/`"vector"`/`"all"`). fzf `--listen` API for dynamic reload. Throttled on `delta_chars >= 4` or `delta_words >= 1`. Logging is suppressed to WARNING during fzf callback to prevent TUI pollution.
@@ -37,11 +37,6 @@ A personal notes search tool. Uses ripgrep for fuzzy text search, sqlite-vec wit
 - **Parse** (`parse.py`): Supports `.md` (markdown `#` headers) and `.norg` (neorg `*` headers). Produces header-breadcrumbed chunks like `"Introduction##Subsection"`.
 
 ## Common Pitfalls
-
-### Pitfall 1: Env var prefix spelling
-An agent will naturally write `NOTESEARCH_` (with the R after "SEARCH"). The config loader silently ignores any env var not matching the `NOTESERACH_` prefix.
-
-**Fix:** Always use `NOTESERACH_` prefix. When referencing it in docs or code, use the exact string `NOTESERACH_`.
 
 ### Pitfall 2: Adding dependencies via pip
 An agent may try `pip install <package>` when a library is unavailable. The dev shell (`flake.nix`) provides all runtime dependencies. Pip operations won't persist across `nix develop` sessions and may conflict with flake-managed packages.
@@ -62,7 +57,7 @@ Calling `model.embed(text)` outside of `_suppress_output()` (or with `verbose=Tr
 
 ## REMINDER: Critical Rules
 
-1. YOU MUST use `NOTESERACH_` (not `NOTESEARCH_`) as the env var prefix. The missing "R" is intentional throughout `config.py`. Using `NOTESEARCH_` will silently fail to override any config value.
+1. YOU MUST use `NOTESEARCH_` as the env var prefix for overriding config values (see `config.py`).
 
 2. YOU MUST manage dependencies through `flake.nix`, not pip. There is no `requirements.txt`, `pyproject.toml`, or `setup.py`. Pip-installed packages will be untracked by the build system.
 

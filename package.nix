@@ -12,7 +12,7 @@ let
 in
 python.pkgs.buildPythonApplication {
   pname = "notesearch";
-  version = "0.1.0";
+  version = "1.1.0";
   format = "other";
 
   src = lib.fileset.toSource {

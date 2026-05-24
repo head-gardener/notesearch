@@ -9,6 +9,7 @@ import logging
 from .config import load_config, default_config_dir, dump_config
 from .ingest import ingest_notes
 from .search import search_notes
+from .mcp_server import run_stdio
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,9 @@ def main():
         help="Write to default config location instead of stdout",
     )
 
+    # MCP subcommand
+    subparsers.add_parser("mcp", help="Run the MCP server (JSON-RPC over stdio).")
+
     args = parser.parse_args()
 
     # Configure logging level
@@ -102,6 +106,8 @@ def main():
             fuzzy = args.fuzzy or args.all
             vector = args.vector or args.all
         search_notes(config, query=query, fuzzy=fuzzy, vector=vector)
+    elif args.mode == "mcp":
+        run_stdio(config)
 
 
 if __name__ == "__main__":

@@ -28,7 +28,11 @@ A personal notes search tool. Uses ripgrep for fuzzy text search, sqlite-vec wit
 ## Architecture Notes
 
 - **Flat package** under `src/notesearch/` — no `pyproject.toml` or `setup.py`
-- **Entrypoint**: `src/notesearch/__main__.py` with `ingest` and `search` subcommands
+- **Entrypoint**: `src/notesearch/__main__.py` with `ingest`, `search`, `config`, and `mcp` subcommands
+- **MCP** (`mcp_server.py`): JSON-RPC over stdio. Transport-agnostic tool registry (`TOOLS` dict) with handlers for `search_notes`, `list_notes`, `list_files`. The `mcp` subcommand wraps `run_stdio()`. To wire into opencode, add to `opencode.json`:
+  ```json
+  "mcp": { "notesearch": { "type": "local", "command": ["notesearch", "mcp"] } }
+  ```
 - **Config** (`config.py`): Loads YAML from `~/.config/notesearch/config.yaml`, overridable via env vars with `NOTESEARCH_` prefix. Uses `DEFAULT_CONFIG` dict as base; merges user config shallowly for nested keys. Logs config source and env overrides in verbose mode.
 - **DB** (`db.py`): SQLite with sqlite-vec extension. Tries loading `vec0` or `sqlite_vec` by name. Falls back silently if extension unavailable — vector search will return empty results with no error.
 - **Embedding** (`embed.py`): `llama-cpp-python` wrapper. Uses `os.dup2` fd redirection to suppress C-level output. Detects embedding dimension dynamically (default 768). Falls back to zero-vector dummy if model file is missing.

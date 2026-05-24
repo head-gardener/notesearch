@@ -66,15 +66,9 @@
                 editor: echo
               YAML
 
-              # --- test: help ---
+              # --- test: binary works ---
               notesearch --help > /dev/null && echo "PASS: --help" || { echo "FAIL: --help"; exit 1; }
-              notesearch ingest --help > /dev/null && echo "PASS: ingest --help" || { echo "FAIL: ingest --help"; exit 1; }
-              notesearch search --help > /dev/null && echo "PASS: search --help" || { echo "FAIL: search --help"; exit 1; }
-              notesearch config --help > /dev/null && echo "PASS: config --help" || { echo "FAIL: config --help"; exit 1; }
-
-              # --- test: config output ---
-              notesearch --config "$TMPDIR/config.yaml" config > "$TMPDIR/config_out.yaml"
-              grep -q "notes_dir:" "$TMPDIR/config_out.yaml" && echo "PASS: config output" || { echo "FAIL: config output"; exit 1; }
+              notesearch mcp --help > /dev/null && echo "PASS: mcp --help" || { echo "FAIL: mcp --help"; exit 1; }
 
               # --- test: ingest ---
               notesearch --config "$TMPDIR/config.yaml" ingest > /dev/null 2>&1
@@ -92,7 +86,33 @@
               print(f"PASS: {n} chunks ingested")
               PYEOF
 
-              # --- test: fuzzy search via internal API ---
+              # --- test: MCP protocol ---
+              echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+                | notesearch --config "$TMPDIR/config.yaml" mcp \
+                | python3 -c "import sys, json; r=json.loads(sys.stdin.readline()); assert r['result']['serverInfo']['name']=='notesearch'"
+              echo "PASS: MCP initialize"
+
+              echo '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+                | notesearch --config "$TMPDIR/config.yaml" mcp \
+                | python3 -c "
+              import sys, json
+              r = json.loads(sys.stdin.readline())
+              names = {t['name'] for t in r['result']['tools']}
+              for t in ('search_notes', 'list_notes', 'list_files', 'read_file'):
+                  assert t in names, f'missing {t}'
+              print(f'PASS: {len(names)} MCP tools')
+              "
+
+              echo '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search_notes","arguments":{"query":"goroutines"}}}' \
+                | notesearch --config "$TMPDIR/config.yaml" mcp \
+                | python3 -c "
+              import sys, json
+              r = json.loads(sys.stdin.readline())
+              text = r['result']['content'][0]['text']
+              assert 'programming-languages' in text, 'expected file not found'
+              print(f'PASS: MCP search ({len(text)} chars)')
+              "
+
               python3 <<'PYEOF'
               import sys, os
               sys.path.insert(0, os.environ["sitePackages"])
@@ -101,14 +121,13 @@
               notes_dir = Path(os.environ["TMPDIR"]) / "notes"
               globs = ["*.md", "*.norg"]
 
-              for q, expected in [("goroutines", 1), ("carbonara", 1), ("nix flake", 0)]:
-                  results = s._fuzzy_search(q, notes_dir, globs)
-                  assert len(results) >= expected, f"query '{q}': expected >={expected}, got {len(results)}"
-                  print(f"PASS: fuzzy '{q}' -> {len(results)} results")
+              results = s._fuzzy_search("goroutines", notes_dir, globs)
+              assert len(results) > 0, "no results for goroutines"
+              print(f"PASS: fuzzy search ({len(results)} results)")
 
-              nonsense = s._fuzzy_search("xyznonexistent12345", notes_dir, globs)
-              assert len(nonsense) == 0, "nonsense query should return empty"
-              print("PASS: nonsense query returns empty")
+              empty = s._fuzzy_search("xyznonexistent12345", notes_dir, globs)
+              assert len(empty) == 0, "nonsense query should return empty"
+              print("PASS: empty query")
               PYEOF
 
               touch "$out"

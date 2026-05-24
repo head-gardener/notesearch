@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""
+Note-search tool: Ingest personal notes and search via embeddings and fuzzy matching.
+"""
+
+import argparse
+import sys
+import logging
+from .config import load_config
+from .ingest import ingest_notes
+from .search import search_notes
+
+logger = logging.getLogger(__name__)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Search through personal notes.")
+    parser.add_argument(
+        "--config", "-c", help="Path to configuration file", default=None
+    )
+    parser.add_argument(
+        "--verbose",
+        "-v",
+        action="store_true",
+        help="Enable verbose output (show llama model logs)",
+    )
+    subparsers = parser.add_subparsers(dest="mode", required=True)
+
+    # Ingest subcommand
+    ingest_parser = subparsers.add_parser(
+        "ingest", help="Ingest notes into the vector database."
+    )
+    ingest_parser.add_argument(
+        "--full", "-f", action="store_true", help="Force full reindex"
+    )
+
+    # Search subcommand
+    search_parser = subparsers.add_parser(
+        "search", help="Search notes via fzf interface."
+    )
+    search_parser.add_argument(
+        "query", nargs="?", help="Search query (if not provided, will read from stdin)"
+    )
+    search_parser.add_argument(
+        "--vector", "-V", action="store_true", help="Use vector search only"
+    )
+    search_parser.add_argument(
+        "--both", "-b", action="store_true", help="Use both ripgrep and vector search"
+    )
+
+    args = parser.parse_args()
+
+    # Configure logging level
+    log_level = logging.DEBUG if args.verbose else logging.WARNING
+    logging.basicConfig(level=log_level, format="%(levelname)s: %(message)s")
+
+    config = load_config(args.config)
+    config["verbose"] = args.verbose
+
+    if args.mode == "ingest":
+        ingest_notes(config, full_reindex=args.full)
+    elif args.mode == "search":
+        # Get query from argument or stdin
+        query = args.query
+        if query is None:
+            if not sys.stdin.isatty():
+                query = sys.stdin.read().strip()
+            else:
+                query = ""
+        search_notes(config, query=query, use_vector=args.vector, use_both=args.both)
+
+
+if __name__ == "__main__":
+    main()

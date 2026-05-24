@@ -18,17 +18,23 @@
           pkgs,
           ...
         }:
+        let
+          notesearch = pkgs.callPackage ./package.nix { };
+        in
         {
           devShells.default = pkgs.mkShell {
             packages = with pkgs; [
-              python3
-              python3Packages.numpy
+              black
               pyright
+              python3
+              python3Packages.llama-cpp-python
+              ruff
 
+              fzf
               lazysql
               llama-cpp
-              sqlite-vec
               ripgrep
+              sqlite-vec
             ];
 
             shellHook = ''
@@ -36,7 +42,10 @@
             '';
           };
 
-          packages = { };
+          packages = {
+            notesearch = notesearch;
+            default = notesearch;
+          };
         };
     };
 }

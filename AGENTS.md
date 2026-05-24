@@ -8,7 +8,7 @@ When compacting this session, preserve the TL;DR section and the full list of mo
 
 3. YOU MUST suppress llama-cpp-python C-level output using `os.dup2` fd redirection (see `embed.py:_suppress_output`). Standard Python logging or stderr suppression will NOT silence the underlying C library; the terminal will be flooded during embedding.
 
-4. E2E tests exist at `test/e2e.py` with test data in `testdata/`. Run via `just test`. Do not create test infrastructure beyond `test/e2e.py` without explicit direction.
+4. Unit tests exist at `test/test_unit.py`. An e2e check runs via `nix flake check` as part of `just check`. Do not create test infrastructure beyond `test/test_unit.py` without explicit direction.
 
 5. YOU MUST use the fzf `--listen` HTTP API pattern for dynamic search reloads (see `search.py:_run_fzf`). The watcher loop polls the fzf query endpoint, calls `search_fn`, writes results to a temp file, and POSTs `reload()`. Do not replace with stdin re-writes — they will not update fzf's display.
 
@@ -22,7 +22,7 @@ A personal notes search tool. Uses ripgrep for fuzzy text search, sqlite-vec wit
 
 - Run: `python -m src.notesearch ingest` or `python -m src.notesearch search [query]`
 - Dev shell: Nix flake (`.envrc` does `use flake`; `shellHook` activates `.venv/bin/activate`)
-- Type check / lint / test: `just check`, `just fmt`, `just test`, `just build`, `just all`
+- Type check / lint / test: `just check`, `just fmt`, `just build`
 - Flags: `--verbose` for DEBUG logging (default is WARNING); search takes `--fuzzy`, `--vector`, `--all`
 
 ## Architecture Notes
@@ -63,6 +63,6 @@ Calling `model.embed(text)` outside of `_suppress_output()` (or with `verbose=Tr
 
 3. YOU MUST suppress llama-cpp-python C-level output using `os.dup2` fd redirection (see `embed.py:_suppress_output`). Standard Python logging or stderr suppression will NOT silence the underlying C library; the terminal will be flooded during embedding.
 
-4. E2E tests exist at `test/e2e.py` with test data in `testdata/`. Run via `just test`. Do not create test infrastructure beyond `test/e2e.py` without explicit direction.
+4. Unit tests exist at `test/test_unit.py`. An e2e check runs via `nix flake check` as part of `just check`. Do not create test infrastructure beyond `test/test_unit.py` without explicit direction.
 
 5. YOU MUST use the fzf `--listen` HTTP API pattern for dynamic search reloads (see `search.py:_run_fzf`). The watcher loop polls the fzf query endpoint, calls `search_fn`, writes results to a temp file, and POSTs `reload()`. Do not replace with stdin re-writes — they will not update fzf's display.

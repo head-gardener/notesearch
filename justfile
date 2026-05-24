@@ -3,6 +3,8 @@ check:
     ruff format --check src/notesearch/
     black --check src/notesearch/
     pyright src/notesearch/
+    python test/test_unit.py
+    nix flake check
 
 fmt:
     ruff format src/notesearch/
@@ -10,11 +12,3 @@ fmt:
 
 build:
     nix build .#notesearch --no-link --print-build-logs
-
-test:
-    python test/e2e.py
-
-test-with-model model_path sqlite_vec_ext:
-    NOTESEARCH_DB_SQLITE_VEC_EXTENSION_PATH={{ sqlite_vec_ext }} NOTESEARCH_EMBEDDING_MODEL_PATH={{ model_path }} python test/e2e.py
-
-all: check build test
